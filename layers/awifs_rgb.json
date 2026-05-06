@@ -1,0 +1,27 @@
+{
+  "id": "awifs_rgb",
+  "name": "AWiFS RGB",
+  "description": "AWiFS True Color Composite at 56m resolution.",
+  "dataset_id": "T0S1P1",
+  "date_url": "https://vedas.sac.gov.in/ridam/meta/dataset_timestamp?prefix=",
+  "composite_options": ["1d", "5d", "10d", "15d", "30d"],
+  "default_composite": "5d",
+  "aliases": [
+    "awifs",
+    "rgb",
+    "awifs rgb",
+    "true color",
+    "ridam rgb",
+    "awfis",
+    "awis"
+  ],
+  "wms": {
+    "url": "https://vedas.sac.gov.in/ridam/wms",
+    "name": "RIDAM_RGB",
+    "layers": "T0S0M1",
+    "projection": "EPSG:4326",
+    "width": 640,
+    "height": 640,
+    "args_template": "r_dataset_id:T0S1P1;g_dataset_id:T0S1P1;b_dataset_id:T0S1P1;r_from_time:{from_date};r_to_time:{to_date};g_from_time:{from_date};g_to_time:{to_date};b_from_time:{from_date};b_to_time:{to_date};r_index:3;g_index:2;b_index:1;r_max:0.35;g_max:0.3;b_max:0.3;r_min:0.001;g_min:0.001;b_min:0.001"
+  }
+}

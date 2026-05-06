@@ -1,0 +1,1516 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GeoChat VEDAS Dashboard</title>
+    <link rel="stylesheet" href="/geo-chat/static/ol.css" />
+    <script src="/geo-chat/static/ol.js"></script>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg-deep: #070b10;
+            --bg-dark: #0d1117;
+            --bg-card: #161b22;
+            --bg-hover: #1c2333;
+            --border: #21262d;
+            --border-lit: #30363d;
+            --blue: #1f6feb;
+            --blue-lit: #388bfd;
+            --green: #3fb950;
+            --yellow: #d29922;
+            --red: #f85149;
+            --purple: #bc8cff;
+            --text: #e6edf3;
+            --text-muted: #8b949e;
+            --text-dim: #484f58;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 16px;
+            --shadow: 0 8px 32px rgba(0, 0, 0, .5);
+            --glass: rgba(13, 17, 23, .92);
+        }
+
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: Segoe UI, system-ui, -apple-system, sans-serif;
+            color: var(--text);
+            font-size: 13px;
+            background: #fff;
+        }
+
+        body {
+            display: flex;
+        }
+
+        /* MAP */
+        #map-panel {
+            flex: 1;
+            height: 100vh;
+            position: relative;
+            overflow: hidden;
+            background: #ffffff;
+        }
+
+        #map-panel .ol-viewport,
+        #map-panel canvas {
+            width: 100% !important;
+            height: 100% !important;
+            display: block;
+        }
+
+        .ol-attribution,
+        .ol-zoom {
+            display: none !important;
+        }
+
+        /* ZOOM CONTROLS */
+        #zoom-ctrl {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            z-index: 50;
+        }
+
+        .zoom-btn {
+            width: 36px;
+            height: 36px;
+            background: var(--glass);
+            color: var(--text);
+            border: 1px solid var(--border-lit);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: 300;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(12px);
+            transition: all .2s;
+        }
+
+        .zoom-btn:hover {
+            background: var(--blue);
+            border-color: var(--blue-lit);
+        }
+
+        #zoom-label {
+            position: absolute;
+            top: 16px;
+            left: 60px;
+            z-index: 50;
+            background: var(--glass);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 12px;
+            font-size: 11px;
+            white-space: nowrap;
+            backdrop-filter: blur(12px);
+        }
+
+        #zoom-label span {
+            color: var(--text);
+            font-weight: 600;
+        }
+
+        /* ADMIN TOGGLE BUTTON */
+        #admin-toggle {
+            position: absolute;
+            top: 16px;
+            left: 152px;
+            z-index: 50;
+            background: var(--glass);
+            color: var(--green);
+            border: 1px solid rgba(63, 185, 80, .45);
+            border-radius: var(--radius-sm);
+            padding: 6px 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 500;
+            backdrop-filter: blur(12px);
+            transition: all .2s;
+            white-space: nowrap;
+        }
+
+        #admin-toggle:hover {
+            background: rgba(63, 185, 80, .12);
+        }
+
+        #admin-toggle.off {
+            color: var(--text-dim);
+            border-color: var(--border);
+            text-decoration: line-through;
+            opacity: .65;
+        }
+
+        #admin-toggle-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            flex-shrink: 0;
+            transition: all .2s;
+        }
+
+        #admin-toggle.off #admin-toggle-dot {
+            background: var(--text-dim);
+            box-shadow: none;
+        }
+
+        /* LAYERS PANEL TOGGLE */
+        #layers-toggle {
+            position: absolute;
+            top: 94px;
+            left: 16px;
+            z-index: 50;
+            background: var(--glass);
+            color: var(--text-muted);
+            border: 1px solid var(--border-lit);
+            border-radius: var(--radius-sm);
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(12px);
+        }
+
+        #layer-order {
+            position: absolute;
+            top: 126px;
+            left: 14px;
+            z-index: 50;
+            width: 240px;
+            display: none;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        #layer-order.visible {
+            display: block;
+        }
+
+        #layer-order-title {
+            font-size: 10px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        /* LAYER ORDER ITEMS */
+        .order-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .order-item.layer-hidden {
+            opacity: .45;
+        }
+
+        .order-item.admin-item {
+            border-color: rgba(63, 185, 80, .3);
+            background: rgba(63, 185, 80, .04);
+        }
+
+        .order-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .order-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .order-name {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 11px;
+            color: var(--text);
+        }
+
+        .order-btns {
+            display: flex;
+            gap: 4px;
+            justify-content: flex-end;
+            margin-top: 6px;
+        }
+
+        .vis-btn,
+        .order-btn {
+            background: var(--bg-hover);
+            border: 1px solid var(--border-lit);
+            color: var(--text-muted);
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .vis-btn {
+            width: 24px;
+            height: 24px;
+            font-size: 12px;
+        }
+
+        .order-btn {
+            width: 24px;
+            height: 20px;
+            font-size: 10px;
+        }
+
+        .vis-btn:hover,
+        .order-btn:hover {
+            background: var(--blue);
+            color: #fff;
+            border-color: var(--blue-lit);
+        }
+
+        .order-btn:disabled {
+            opacity: .3;
+            cursor: not-allowed;
+        }
+
+        .order-btn:disabled:hover {
+            background: var(--bg-hover);
+            color: var(--text-muted);
+            border-color: var(--border-lit);
+        }
+
+        .opacity-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 10px;
+            color: var(--text-dim);
+        }
+
+        .opacity-row input {
+            flex: 1;
+            accent-color: var(--blue);
+        }
+
+        /* DATE PANEL */
+        #date-panel {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 60;
+            width: 230px;
+            display: none;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+
+        #date-panel.visible {
+            display: block;
+        }
+
+        #date-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 14px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+        }
+
+        #date-panel-title {
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        #date-panel-close {
+            cursor: pointer;
+            color: var(--text-dim);
+            font-size: 18px;
+            line-height: 1;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        #date-panel-close:hover {
+            color: var(--text);
+            background: var(--bg-hover);
+        }
+
+        #date-panel-body {
+            padding: 10px;
+        }
+
+        #date-meta {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        #date-meta b {
+            color: var(--green);
+        }
+
+        #date-list-scroll {
+            max-height: 260px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border-lit) transparent;
+        }
+
+        .date-item {
+            padding: 7px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 11.5px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .date-item:hover {
+            background: var(--bg-hover);
+            color: var(--text);
+        }
+
+        .date-item.active {
+            background: rgba(31, 111, 235, .15);
+            color: var(--blue-lit);
+            font-weight: 600;
+        }
+
+        /* LAYER BADGES */
+        #layer-badges {
+            position: absolute;
+            left: 16px;
+            right: 16px;
+            bottom: 46px;
+            z-index: 50;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px 6px 10px;
+            border-radius: 20px;
+            background: rgba(13, 17, 23, .95);
+            color: var(--blue-lit);
+            border: 1px solid rgba(31, 111, 235, .4);
+            cursor: pointer;
+            font-size: 11px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+            transition: all .2s;
+        }
+
+        .badge:hover {
+            border-color: var(--blue-lit);
+            background: rgba(31, 111, 235, .12);
+            transform: translateY(-1px);
+        }
+
+        .badge.hidden-layer {
+            opacity: .4;
+            border-style: dashed;
+        }
+
+        .badge-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .badge-label {
+            font-weight: 600;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .badge-dates {
+            opacity: .55;
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .badge-vis,
+        .badge-remove {
+            opacity: .4;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 0 2px;
+            transition: all .15s;
+        }
+
+        .badge-vis:hover,
+        .badge-remove:hover {
+            opacity: 1;
+        }
+
+        .badge-remove:hover {
+            color: var(--red);
+        }
+
+        /* COORD + SCALE */
+        #coord-display {
+            position: absolute;
+            left: 16px;
+            bottom: 12px;
+            z-index: 50;
+            background: var(--glass);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 5px 12px;
+            font-family: Consolas, monospace;
+            font-size: 11px;
+            backdrop-filter: blur(12px);
+            pointer-events: none;
+            letter-spacing: .4px;
+        }
+
+        #scale-bar {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+        }
+
+        #scale-line {
+            height: 4px;
+            min-width: 60px;
+            border: 1.5px solid rgba(255, 255, 255, .6);
+            border-top: none;
+        }
+
+        #scale-text {
+            color: rgba(255, 255, 255, .8);
+            font-size: 10px;
+            font-family: monospace;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, .8);
+        }
+
+        /* TOAST */
+        #toast-container {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 8px 16px;
+            box-shadow: var(--shadow);
+            font-size: 12px;
+            white-space: nowrap;
+            animation: toastIn .25s ease, toastOut .3s ease 2.5s forwards;
+        }
+
+        .toast.success {
+            color: var(--green);
+            border-color: var(--green);
+        }
+
+        .toast.warn {
+            color: var(--yellow);
+            border-color: var(--yellow);
+        }
+
+        .toast.error {
+            color: var(--red);
+            border-color: var(--red);
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(-8px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        @keyframes toastOut {
+            to {
+                opacity: 0;
+                transform: translateY(-8px)
+            }
+        }
+
+        /* CHAT PANEL */
+        #chat-panel {
+            width: 370px;
+            min-width: 330px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-card);
+            border-left: 1px solid var(--border);
+            box-shadow: -4px 0 24px rgba(0, 0, 0, .3);
+        }
+
+        #chat-header {
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--bg-dark);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        #header-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a4080, #0d419d);
+            border: 1px solid rgba(56, 139, 253, .4);
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .chat-title {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .chat-sub {
+            font-size: 10px;
+            color: var(--text-dim);
+            margin-top: 1px;
+        }
+
+        #ollama-status {
+            margin-left: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        #ollama-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            transition: all .3s;
+        }
+
+        #ollama-dot.online {
+            background: var(--green);
+            box-shadow: 0 0 8px rgba(63, 185, 80, .5);
+            animation: pulse 2s infinite;
+        }
+
+        #ollama-dot.busy {
+            background: var(--yellow);
+            box-shadow: 0 0 8px rgba(210, 153, 34, .5);
+        }
+
+        #ollama-label {
+            font-size: 9px;
+            color: var(--text-dim);
+            letter-spacing: .3px;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(63, 185, 80, .4)
+            }
+
+            50% {
+                box-shadow: 0 0 0 5px rgba(63, 185, 80, 0)
+            }
+        }
+
+        #messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 14px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .msg {
+            max-width: 95%;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 12.5px;
+            line-height: 1.65;
+            word-wrap: break-word;
+            animation: msgIn .2s cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        .msg.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #1a4fa0, var(--blue));
+            color: #cae8ff;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 2px 12px rgba(31, 111, 235, .3);
+        }
+
+        .msg.bot {
+            align-self: flex-start;
+            background: var(--bg-dark);
+            color: var(--text);
+            border-bottom-left-radius: 4px;
+            border-left: 3px solid var(--blue);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+        }
+
+        .msg.bot.success {
+            border-left-color: var(--green);
+        }
+
+        .msg.bot.warn {
+            border-left-color: var(--yellow);
+        }
+
+        .msg.bot.error {
+            border-left-color: var(--red);
+        }
+
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(.97)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        .typing {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            padding: 4px 2px;
+        }
+
+        .typing span {
+            width: 7px;
+            height: 7px;
+            background: var(--text-dim);
+            border-radius: 50%;
+            animation: bounce 1.3s infinite;
+        }
+
+        .typing span:nth-child(2) {
+            animation-delay: .18s;
+        }
+
+        .typing span:nth-child(3) {
+            animation-delay: .36s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: .5
+            }
+
+            30% {
+                transform: translateY(-7px);
+                opacity: 1
+            }
+        }
+
+        #chips {
+            padding: 8px 12px;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+            background: var(--bg-dark);
+            border-top: 1px solid var(--border);
+        }
+
+        .chip {
+            background: var(--bg-card);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 4px 10px;
+            font-size: 10.5px;
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+
+        .chip:hover {
+            color: var(--text);
+            border-color: var(--blue);
+            background: rgba(31, 111, 235, .08);
+        }
+
+        #input-row {
+            display: flex;
+            gap: 8px;
+            padding: 12px;
+            background: var(--bg-dark);
+            border-top: 1px solid var(--border);
+            flex-shrink: 0;
+            align-items: center;
+        }
+
+        #user-input {
+            flex: 1;
+            min-height: 42px;
+            border-radius: 24px;
+            border: 1px solid var(--border-lit);
+            background: var(--bg-card);
+            color: var(--text);
+            padding: 10px 16px;
+            outline: none;
+            font-family: inherit;
+            font-size: 13px;
+            transition: all .2s;
+        }
+
+        #user-input:focus {
+            border-color: var(--blue);
+            background: var(--bg-hover);
+            box-shadow: 0 0 0 3px rgba(31, 111, 235, .15);
+        }
+
+        #user-input::placeholder {
+            color: var(--text-dim);
+        }
+
+        #send-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            background: var(--blue);
+            color: #fff;
+            font-size: 17px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s;
+            box-shadow: 0 2px 8px rgba(31, 111, 235, .4);
+            flex-shrink: 0;
+        }
+
+        #send-btn:hover:not(:disabled) {
+            background: var(--blue-lit);
+            transform: scale(1.07);
+        }
+
+        #send-btn:disabled {
+            background: var(--bg-hover);
+            color: var(--text-dim);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="map-panel">
+        <div id="zoom-ctrl">
+            <button class="zoom-btn" onclick="changeZoom(1)">+</button>
+            <button class="zoom-btn" onclick="changeZoom(-1)">−</button>
+        </div>
+        <div id="zoom-label">Zoom <span id="zoom-val">5</span></div>
+
+        <button id="admin-toggle" onclick="toggleAdminBoundary()">
+            <span id="admin-toggle-dot"></span>
+            Administration Boundary
+        </button>
+
+        <button id="layers-toggle" onclick="document.getElementById('layer-order').classList.toggle('visible')">
+            Layers <span id="layer-count" style="opacity:.5">(0)</span>
+        </button>
+
+        <div id="layer-order">
+            <div id="layer-order-title">Layer Order &nbsp;<small
+                    style="opacity:.5;font-weight:400;text-transform:none">top → bottom</small></div>
+            <div id="layer-order-list"></div>
+        </div>
+
+        <div id="date-panel">
+            <div id="date-panel-header">
+                <span id="date-panel-title">Available Dates</span>
+                <span id="date-panel-close" onclick="hideDatePanel()">×</span>
+            </div>
+            <div id="date-panel-body">
+                <div id="date-meta"></div>
+                <div id="date-list-scroll"></div>
+            </div>
+        </div>
+
+        <div id="layer-badges"></div>
+        <div id="coord-display">-- N &nbsp; -- E</div>
+        <div id="scale-bar">
+            <div id="scale-line"></div>
+            <div id="scale-text"></div>
+        </div>
+        <div id="toast-container"></div>
+    </div>
+
+    <div id="chat-panel">
+        <div id="chat-header">
+            <div id="header-icon">🛰️</div>
+            <div>
+                <div class="chat-title">GeoChat</div>
+                <div class="chat-sub">VEDAS India Satellite Layer Assistant</div>
+            </div>
+            <div id="ollama-status">
+                <div id="ollama-dot"></div>
+                <div id="ollama-label">AI</div>
+            </div>
+        </div>
+        <div id="messages">
+            <div class="msg bot">{{ welcome_msg | safe }}</div>
+        </div>
+        <div id="chips">
+            <div class="chip" onclick="fillInput('add modis ndvi latest')">MODIS NDVI</div>
+            <div class="chip" onclick="fillInput('add sentinel ndvi latest')">S2 NDVI</div>
+            <div class="chip" onclick="fillInput('add modis ndwi latest')">MODIS NDWI</div>
+            <div class="chip" onclick="fillInput('add awifs rgb latest')">AWiFS RGB</div>
+            <div class="chip" onclick="fillInput('add sentinel tcc latest')">S2 TCC</div>
+            <div class="chip" onclick="sendMessage('help')">help</div>
+            <div class="chip" onclick="clearAll()">clear</div>
+        </div>
+        <div id="input-row">
+            <input id="user-input" type="text" placeholder="e.g. add awifs fcc and zoom to Gujarat..."
+                autocomplete="off" spellcheck="false" />
+            <button id="send-btn">➤</button>
+        </div>
+    </div>
+
+    <script>
+        // ─── CONFIG ──────────────────────────────────────────────────────────────
+        const BASEPATH = '/geo-chat';
+        const LAYER_COLORS = ['#58a6ff', '#f78166', '#e3b341', '#bc8cff', '#79c0ff', '#ffa657', '#ff9492'];
+        const ADMIN_LID = '__admin__';
+
+        // ─── STATE ───────────────────────────────────────────────────────────────
+        const activeLayers = {};    // lid → {name, from, to, opacity, visible}
+        const olLayers = {};    // lid → ol.layer.Tile
+        const wmsParamsCache = {};    // "lid|from|to" → {base_url, params}
+        //
+        // layerOrder: index 0 = BOTTOM (lowest zIndex), last = TOP (highest zIndex)
+        // '__admin__' is always present — user can move it up/down but never remove
+        let layerOrder = [ADMIN_LID];
+        //
+        let isBusy = false;
+        let adminBoundaryVisible = true;
+
+        // ─── TILE GRID — EPSG:4326 (shared by admin + satellite) ─────────────────
+        const resolutions4326 = Array.from({ length: 19 }, (_, z) => 180 / 256 / Math.pow(2, z));
+        const matrixIds4326 = Array.from({ length: 19 }, (_, z) => `EPSG:4326:${z}`);
+
+        const tileGrid4326 = new ol.tilegrid.WMTS({
+            origin: [-180.0, 90.0],
+            resolutions: resolutions4326,
+            matrixIds: matrixIds4326,
+            tileSize: [256, 256],
+            extent: [-180.0, -90.0, 180.0, 90.0],
+        });
+
+        function olY2row(olY) { return -olY - 1; }
+
+        function isValidTile(z, col, row) {
+            const maxCol = Math.pow(2, z) * 2;   // EPSG:4326 has 2× cols
+            const maxRow = Math.pow(2, z);
+            return col >= 0 && row >= 0 && col < maxCol && row < maxRow;
+        }
+
+        // WMS 1.3.0 EPSG:4326 BBOX = "minLat,minLon,maxLat,maxLon"
+        function tileToBBox(z, col, row) {
+            const cols = Math.pow(2, z) * 2;
+            const rows = Math.pow(2, z);
+            const lonL = (col / cols) * 360 - 180;
+            const lonR = ((col + 1) / cols) * 360 - 180;
+            const latT = 90 - (row / rows) * 180;
+            const latB = 90 - ((row + 1) / rows) * 180;
+            return `${latB.toFixed(6)},${lonL.toFixed(6)},${latT.toFixed(6)},${lonR.toFixed(6)}`;
+        }
+
+        // ─── ADMIN BOUNDARY (direct JS → VEDAS WMTS) ─────────────────────────────
+        const adminBoundaryLayer = new ol.layer.Tile({
+            zIndex: layerOrder.indexOf(ADMIN_LID),   // 0 initially
+            visible: true,
+            opacity: 1.0,
+            source: new ol.source.WMTS({
+                url: 'https://vedas.sac.gov.in/geoserver/admin_gwc/service/wmts',
+                layer: 'vedas_gis:india_admin_boundary_grp_07032025',
+                matrixSet: 'EPSG:4326',
+                format: 'image/png',
+                projection: 'EPSG:4326',
+                tileGrid: tileGrid4326,
+                style: '',
+                requestEncoding: 'KVP',
+                crossOrigin: 'anonymous',
+                wrapX: false,
+            }),
+        });
+
+        // ─── MAP ──────────────────────────────────────────────────────────────────
+        const map = new ol.Map({
+            target: 'map-panel',
+            layers: [adminBoundaryLayer],
+            view: new ol.View({
+                projection: 'EPSG:4326',
+                center: [80.0, 22.0],
+                zoom: 5,
+                resolutions: resolutions4326,
+                minZoom: 3,
+                maxZoom: 18,
+                extent: [-180, -90, 180, 90],
+            }),
+            controls: [],
+            interactions: ol.interaction.defaults({ mouseWheelZoom: false }),
+        });
+        map.updateSize();
+        window.addEventListener('resize', () => map.updateSize());
+        map.getViewport().addEventListener('wheel', function (e) {
+            if (e.target.closest('#date-panel')) return;
+            e.preventDefault();
+            changeZoom(e.deltaY < 0 ? 1 : -1);
+        }, { passive: false });
+
+        // ─── Z-INDEX SYNC ─────────────────────────────────────────────────────────
+        // layerOrder index 0 = zIndex 0 (bottom), last index = zIndex N (top)
+        function reindexZLayers() {
+            layerOrder.forEach((lid, i) => {
+                if (lid === ADMIN_LID) {
+                    adminBoundaryLayer.setZIndex(i);
+                } else if (olLayers[lid]) {
+                    olLayers[lid].setZIndex(i);
+                }
+            });
+        }
+
+        function moveLayer(lid, dir) {
+            const idx = layerOrder.indexOf(lid);
+            const ni = idx + dir;
+            if (idx < 0 || ni < 0 || ni >= layerOrder.length) return;
+            [layerOrder[idx], layerOrder[ni]] = [layerOrder[ni], layerOrder[idx]];
+            reindexZLayers();
+            updateLayerOrderPanel();
+        }
+
+        async function fetchWmsParams(lid, fromDate, toDate) {
+            const key = `${lid}|${fromDate}|${toDate}`;
+            if (wmsParamsCache[key]) return wmsParamsCache[key];
+            const res = await fetch(`${BASEPATH}/wms_params/${lid}?from=${fromDate}&to=${toDate}`);
+            if (!res.ok) throw new Error(`/wms_params/ HTTP ${res.status}`);
+            const data = await res.json();
+            if (data.error) throw new Error(data.error);
+            wmsParamsCache[key] = data;
+            return data;
+        }
+
+        // ─── CREATE OL LAYER — direct VEDAS WMS, no crossOrigin, no CORS ──────────
+        function createOLLayer(lid, fromDate, toDate, opacity, zIdx, wmsData) {
+            const { base_url, params } = wmsData;
+            // Force 256×256 regardless of what layer JSON says
+            const tileParams = { ...params, WIDTH: '256', HEIGHT: '256' };
+
+            return new ol.layer.Tile({
+                opacity: opacity ?? 0.85,
+                visible: true,
+                zIndex: zIdx ?? 1,
+                source: new ol.source.TileImage({
+                    projection: 'EPSG:4326',
+                    tileGrid: tileGrid4326,
+                    // ✅ NO crossOrigin — browser loads as plain <img>, zero CORS issues
+                    tileLoadFunction: function (tile, src) {
+                        tile.getImage().src = src;
+                    },
+                    tileUrlFunction: function (tileCoord) {
+                        if (!tileCoord) return undefined;
+                        const z = tileCoord[0];
+                        const col = tileCoord[1];
+                        const row = tileCoord[2];   // ✅ direct row — NO olY2row()
+                        if (!isValidTile(z, col, row)) return undefined;
+                        const bbox = tileToBBox(z, col, row);
+                        // ✅ Direct VEDAS URL — same as the working URL you provided
+                        const qs = new URLSearchParams({ ...tileParams, BBOX: bbox });
+                        return `${base_url}?${qs.toString()}`;
+                    },
+                }),
+            });
+        }
+
+        // ─── ADD LAYER ────────────────────────────────────────────────────────────
+        async function addLayerToMap(lid, name, from, to) {
+            if (olLayers[lid]) { map.removeLayer(olLayers[lid]); delete olLayers[lid]; }
+
+            if (!layerOrder.includes(lid)) {
+                const adminIdx = layerOrder.indexOf(ADMIN_LID);
+                layerOrder.splice(adminIdx, 0, lid);
+            }
+
+            activeLayers[lid] = { name, from, to, opacity: 0.85, visible: true };
+            updateBadges();
+            updateLayerOrderPanel();
+
+            try {
+                // Fetch WMS params once → build direct VEDAS tile URLs
+                const wmsData = await fetchWmsParams(lid, from, to);
+                const zIdx = layerOrder.indexOf(lid);
+                const olLayer = createOLLayer(lid, from, to, 0.85, zIdx, wmsData);
+                map.addLayer(olLayer);
+                olLayers[lid] = olLayer;
+                reindexZLayers();
+                console.log(`[GeoChat] ✅ ${lid} → ${wmsData.base_url} (direct)`);
+            } catch (e) {
+                console.error(`[GeoChat] ❌ ${lid}:`, e);
+                showToast(`⚠️ Could not load ${name}`, 'warn');
+            }
+        }
+        // ─── REMOVE LAYER ─────────────────────────────────────────────────────────
+        function removeLayer(lid) {
+            if (lid === ADMIN_LID) return;   // admin can never be removed, only toggled
+            if (olLayers[lid]) { map.removeLayer(olLayers[lid]); delete olLayers[lid]; }
+            delete activeLayers[lid];
+            layerOrder = layerOrder.filter(id => id !== lid);
+            updateBadges();
+            updateLayerOrderPanel();
+            hideDatePanel();
+        }
+
+        // ─── TOGGLE VISIBILITY ────────────────────────────────────────────────────
+        function toggleLayerVisibility(lid) {
+            if (!activeLayers[lid]) return;
+            activeLayers[lid].visible = !activeLayers[lid].visible;
+            if (olLayers[lid]) olLayers[lid].setVisible(activeLayers[lid].visible);
+            updateBadges();
+            updateLayerOrderPanel();
+        }
+
+        // ─── OPACITY ──────────────────────────────────────────────────────────────
+        function setOpacity(lid, val) {
+            if (!activeLayers[lid]) return;
+            activeLayers[lid].opacity = parseFloat(val);
+            if (olLayers[lid]) olLayers[lid].setOpacity(parseFloat(val));
+            const el = document.getElementById(`opval-${lid}`);
+            if (el) el.textContent = `${Math.round(parseFloat(val) * 100)}%`;
+        }
+
+        // ─── APPLY DATE ───────────────────────────────────────────────────────────
+        async function applyDate(layerId, date) {
+            if (!activeLayers[layerId]) return;
+            const oldZ = olLayers[layerId]?.getZIndex() ?? layerOrder.indexOf(layerId);
+            const oldO = olLayers[layerId]?.getOpacity() ?? 0.85;
+
+            if (olLayers[layerId]) { map.removeLayer(olLayers[layerId]); delete olLayers[layerId]; }
+            activeLayers[layerId].from = date;
+            activeLayers[layerId].to = date;
+
+            try {
+                const wmsData = await fetchWmsParams(layerId, date, date);
+                const nl = createOLLayer(layerId, date, date, oldO, oldZ, wmsData);
+                map.addLayer(nl);
+                olLayers[layerId] = nl;
+            } catch (e) {
+                console.error(`[GeoChat] applyDate failed:`, e);
+            }
+
+            updateBadges();
+            hideDatePanel();
+            addMessage(`Updated <b>${activeLayers[layerId].name}</b> → <b>${date}</b>`, 'bot', 'success');
+        }
+
+        // ─── ADMIN BOUNDARY TOGGLE ────────────────────────────────────────────────
+        function toggleAdminBoundary() {
+            adminBoundaryVisible = !adminBoundaryVisible;
+            adminBoundaryLayer.setVisible(adminBoundaryVisible);
+            const btn = document.getElementById('admin-toggle');
+            btn.classList.toggle('off', !adminBoundaryVisible);
+            showToast(adminBoundaryVisible ? 'Admin Boundary ON' : 'Admin Boundary OFF',
+                adminBoundaryVisible ? 'success' : 'warn');
+        }
+
+        // ─── MAP CONTROLS ─────────────────────────────────────────────────────────
+        function changeZoom(delta) {
+            const v = map.getView();
+            v.animate({ zoom: Math.max(3, Math.min(18, v.getZoom() + delta)), duration: 200 });
+        }
+
+        function flyTo(lat, lon, z, dur = 700) {
+            map.getView().animate({ center: [lon, lat], zoom: z || 8, duration: dur, easing: ol.easing.easeOut });
+        }
+
+        map.getView().on('change:resolution', () => {
+            document.getElementById('zoom-val').textContent = Math.round(map.getView().getZoom());
+            updateScaleBar();
+        });
+        map.on('pointermove', function (e) {
+            const [lon, lat] = e.coordinate;
+            document.getElementById('coord-display').textContent =
+                `${lat >= 0 ? lat.toFixed(4) + ' N' : (-lat).toFixed(4) + ' S'}\u00a0\u00a0${lon >= 0 ? lon.toFixed(4) + ' E' : (-lon).toFixed(4) + ' W'}`;
+        });
+
+        function updateScaleBar() {
+            const center = map.getView().getCenter() || [80, 22];
+            const z = map.getView().getZoom();
+            const mPerPx = (360 / (Math.pow(2, z) * 2 * 256)) * 111320 * Math.cos(center[1] * Math.PI / 180);
+            let dist = mPerPx * 80, unit = 'm';
+            if (dist >= 1000) { dist /= 1000; unit = 'km'; }
+            dist = dist < 10 ? Math.round(dist * 10) / 10 : Math.round(dist);
+            document.getElementById('scale-line').style.width = '80px';
+            document.getElementById('scale-text').textContent = `${dist} ${unit}`;
+        }
+        updateScaleBar();
+
+        // ─── LAYER ORDER PANEL ────────────────────────────────────────────────────
+        // Displayed top-to-bottom = highest zIndex first = [...layerOrder].reverse()
+        function updateLayerOrderPanel() {
+            const listDiv = document.getElementById('layer-order-list');
+            const layerCount = document.getElementById('layer-count');
+            const satCount = Object.keys(activeLayers).length;
+
+            layerCount.textContent = `(${satCount})`;
+
+            const displayOrder = [...layerOrder].reverse();   // top layer first
+
+            listDiv.innerHTML = displayOrder.map((lid) => {
+                const idx = layerOrder.indexOf(lid);
+                const canUp = idx < layerOrder.length - 1;
+                const canDown = idx > 0;
+
+                // ── Admin boundary entry (permanent, no ×) ──
+                if (lid === ADMIN_LID) {
+                    return `
+          <div class="order-item admin-item">
+            <div class="order-head">
+              <span class="order-dot" style="background:var(--green)"></span>
+              <span class="order-name" style="color:var(--green)">Admin Boundary</span>
+              <span style="font-size:10px;color:var(--text-dim);margin-left:auto;opacity:.6">📌</span>
+            </div>
+            <div class="order-btns">
+              <button class="order-btn" title="Move up"
+                onclick="event.stopPropagation();moveLayer('${ADMIN_LID}',1)"
+                ${!canUp ? 'disabled' : ''}>▲</button>
+              <button class="order-btn" title="Move down"
+                onclick="event.stopPropagation();moveLayer('${ADMIN_LID}',-1)"
+                ${!canDown ? 'disabled' : ''}>▼</button>
+            </div>
+          </div>`;
+                }
+
+                // ── Regular satellite layer entry ──
+                const info = activeLayers[lid];
+                if (!info) return '';
+                const ci = Object.keys(activeLayers).indexOf(lid);
+                const color = LAYER_COLORS[ci % LAYER_COLORS.length];
+                const hidden = info.visible === false;
+                const opPct = Math.round((info.opacity ?? 0.85) * 100);
+
+                return `
+        <div class="order-item ${hidden ? 'layer-hidden' : ''}">
+          <div class="order-head">
+            <span class="order-dot" style="background:${color}"></span>
+            <span class="order-name" title="${info.name}">${info.name}</span>
+            <button class="vis-btn" title="${hidden ? 'Show' : 'Hide'}"
+              onclick="event.stopPropagation();toggleLayerVisibility('${lid}')">${hidden ? '🙈' : '👁️'}</button>
+          </div>
+          <div class="order-btns">
+            <button class="order-btn" title="Move up"
+              onclick="event.stopPropagation();moveLayer('${lid}',1)"
+              ${!canUp ? 'disabled' : ''}>▲</button>
+            <button class="order-btn" title="Move down"
+              onclick="event.stopPropagation();moveLayer('${lid}',-1)"
+              ${!canDown ? 'disabled' : ''}>▼</button>
+            <button class="order-btn" title="Remove layer" style="margin-left:4px;color:var(--red)"
+              onclick="event.stopPropagation();removeLayer('${lid}')">✕</button>
+          </div>
+          <div class="opacity-row">
+            Opacity
+            <input type="range" min="0" max="1" step="0.05" value="${info.opacity ?? 0.85}"
+              onclick="event.stopPropagation()"
+              oninput="event.stopPropagation();setOpacity('${lid}',this.value)">
+            <span id="opval-${lid}">${opPct}%</span>
+          </div>
+        </div>`;
+            }).join('');
+        }
+
+        // ─── BADGES ───────────────────────────────────────────────────────────────
+        function updateBadges() {
+            const badges = document.getElementById('layer-badges');
+            const entries = Object.entries(activeLayers);
+
+            if (!entries.length) {
+                badges.innerHTML = `<div class="badge" style="opacity:.35;cursor:default;pointer-events:none;border-style:dashed;">No active layers</div>`;
+                return;
+            }
+
+            badges.innerHTML = entries.map(([id, info], i) => `
+      <div class="badge ${info.visible === false ? 'hidden-layer' : ''}"
+           onclick="showDates('${id}','${String(info.name).replace(/'/g, "\\'")}')">
+        <span class="badge-dot" style="background:${LAYER_COLORS[i % LAYER_COLORS.length]}"></span>
+        <span class="badge-label">${info.name}</span>
+        <span class="badge-dates">${info.from} → ${info.to}</span>
+        <span class="badge-vis"
+          onclick="event.stopPropagation();toggleLayerVisibility('${id}')"
+          title="${info.visible === false ? 'Show' : 'Hide'}">${info.visible === false ? '🙈' : '👁️'}</span>
+        <span class="badge-remove"
+          onclick="event.stopPropagation();removeLayer('${id}')"
+          title="Remove">✕</span>
+      </div>`).join('');
+        }
+
+        // ─── DATE PANEL ───────────────────────────────────────────────────────────
+        async function showDates(layerId, layerName) {
+            const panel = document.getElementById('date-panel');
+            const title = document.getElementById('date-panel-title');
+            const meta = document.getElementById('date-meta');
+            const scroll = document.getElementById('date-list-scroll');
+
+            title.textContent = layerName;
+            meta.innerHTML = `<span style="opacity:.6">Loading…</span>`;
+            scroll.innerHTML = '';
+            panel.classList.add('visible');
+
+            try {
+                const res = await fetch(`${BASEPATH}/available_dates/${layerId}`);
+                const data = await res.json();
+                if (data.error) { meta.innerHTML = `<span style="color:var(--red)">${data.error}</span>`; return; }
+                const dates = data.dates.slice(-40).reverse();
+                const activeDate = activeLayers[layerId]?.from;
+                meta.innerHTML = `${data.count} available &nbsp;• Latest <b>${data.latest}</b>`;
+                scroll.innerHTML = dates.map(d => `
+        <div class="date-item ${d === activeDate ? 'active' : ''}" onclick="applyDate('${layerId}','${d}')">
+          ${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}
+        </div>`).join('');
+            } catch (e) {
+                meta.innerHTML = `<span style="color:var(--red)">Failed to load dates</span>`;
+            }
+        }
+
+        function hideDatePanel() { document.getElementById('date-panel').classList.remove('visible'); }
+
+        // ─── CHAT ─────────────────────────────────────────────────────────────────
+        function fillInput(text) {
+            document.getElementById('user-input').value = text;
+            document.getElementById('user-input').focus();
+        }
+
+        function addMessage(html, role, type = '') {
+            const msgs = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = `msg ${role} ${type}`.trim();
+            div.innerHTML = html;
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+
+        function showTyping() {
+            const msgs = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'msg bot'; div.id = 'typing-indicator';
+            div.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
+            msgs.appendChild(div);
+            msgs.scrollTop = msgs.scrollHeight;
+        }
+        function hideTyping() { document.getElementById('typing-indicator')?.remove(); }
+
+        function setOllamaStatus(s) {
+            document.getElementById('ollama-dot').className = s;
+            document.getElementById('ollama-label').textContent = s === 'busy' ? 'AI…' : 'AI';
+        }
+
+        async function sendMessage(text = null) {
+            const raw = text || document.getElementById('user-input').value.trim();
+            if (!raw || isBusy) return;
+            document.getElementById('user-input').value = '';
+            document.getElementById('send-btn').disabled = true;
+            isBusy = true;
+            setOllamaStatus('busy');
+            addMessage(raw, 'user');
+            showTyping();
+
+            try {
+                const res = await fetch(`${BASEPATH}/chat`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: raw }),
+                });
+                const data = await res.json();
+                hideTyping();
+                addMessage(data.reply || 'Done.', 'bot', data.type || '');
+
+                if (data.zoom_to) flyTo(data.zoom_to.lat, data.zoom_to.lon, data.zoom_to.zoom || 8);
+
+                // ✅ LAYER REORDER — must be BEFORE data.layers (which calls reindexZLayers)
+                if (data.layer_order) {
+                    const { lid, ref_lid, position } = data.layer_order;
+                    const lidIdx = layerOrder.indexOf(lid);
+                    if (lidIdx !== -1) {
+                        layerOrder.splice(lidIdx, 1);              // pull out of current position
+                        if (position === 'top') {
+                            layerOrder.push(lid);                  // highest zIndex
+                        } else if (position === 'bottom') {
+                            layerOrder.unshift(lid);               // lowest zIndex
+                        } else if (ref_lid) {
+                            const newRefIdx = layerOrder.indexOf(ref_lid);
+                            if (newRefIdx !== -1) {
+                                if (position === 'above') layerOrder.splice(newRefIdx + 1, 0, lid);
+                                else layerOrder.splice(newRefIdx, 0, lid);
+                            } else {
+                                layerOrder.push(lid);              // ref not found → push to top
+                            }
+                        }
+                        reindexZLayers();
+                        updateLayerOrderPanel();
+                    }
+                }
+
+                if (data.admin_boundary !== undefined) {
+                    const wantVisible = data.admin_boundary === 'on';
+                    if (adminBoundaryVisible !== wantVisible) toggleAdminBoundary();
+                }
+
+                if (data.layers) {
+                    Object.keys(activeLayers).forEach(lid => { if (!data.layers[lid]) removeLayer(lid); });
+                    for (const [lid, info] of Object.entries(data.layers)) {
+                        const ex = activeLayers[lid];
+                        if (!ex || ex.from !== info.from || ex.to !== info.to) {
+                            await addLayerToMap(lid, info.name, info.from, info.to);
+                        }
+                    }
+                }
+                setOllamaStatus('online');
+            } catch (err) {
+                hideTyping();
+                addMessage(`Connection error: ${err.message}`, 'bot', 'error');
+                setOllamaStatus('');
+            } finally {
+                document.getElementById('send-btn').disabled = false;
+                isBusy = false;
+            }
+        }
+
+        function clearAll() {
+            Object.keys(activeLayers).forEach(lid => removeLayer(lid));
+            addMessage('🧹 All layers cleared.', 'bot', 'success');
+            fetch(`${BASEPATH}/chat`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: 'clear all' }),
+            }).catch(() => { });
+        }
+
+        function showToast(msg, type = 'success') {
+            const tc = document.getElementById('toast-container');
+            const div = document.createElement('div');
+            div.className = `toast ${type}`;
+            div.textContent = msg;
+            tc.appendChild(div);
+            setTimeout(() => div.remove(), 2800);
+        }
+
+        // ─── INPUT HANDLERS ───────────────────────────────────────────────────────
+        document.getElementById('user-input').addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+        document.getElementById('send-btn').addEventListener('click', () => sendMessage());
+
+        document.addEventListener('click', e => {
+            if (!e.target.closest('#date-panel') && !e.target.closest('.badge')) hideDatePanel();
+            if (!e.target.closest('#layer-order') && !e.target.closest('#layers-toggle'))
+                document.getElementById('layer-order').classList.remove('visible');
+        });
+
+        // ─── OLLAMA STATUS ────────────────────────────────────────────────────────
+        async function checkOllama() {
+            try {
+                const r = await fetch(`${BASEPATH}/ollama_health`, { signal: AbortSignal.timeout(3000) });
+                setOllamaStatus(r.ok ? 'online' : '');
+            } catch { setOllamaStatus(''); }
+        }
+        checkOllama();
+        // setInterval(checkOllama, 30000);
+
+        // ─── INIT ─────────────────────────────────────────────────────────────────
+        (async function init() {
+            updateBadges();
+            updateLayerOrderPanel();
+            try {
+                await fetch(`${BASEPATH}/chat`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: 'clear all' }),
+                });
+            } catch (e) { }
+        })();
+    </script>
+</body>
+
+</html>

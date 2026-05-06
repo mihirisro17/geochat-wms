@@ -1,0 +1,29 @@
+{
+  "id": "sentinel2_ndvi",
+  "name": "Sentinel-2 NDVI",
+  "description": "Sentinel-2 derived NDVI at 10m resolution.",
+  "dataset_id": "T3S1P1",
+  "date_url": "https://vedas.sac.gov.in/ridam/meta/dataset_timestamp?prefix=",
+  "composite_options": ["1d", "5d", "10d", "15d", "30d"],
+  "default_composite": "5d",
+  "aliases": [
+    "sentinel ndvi",
+    "s2 ndvi",
+    "sentinel2 ndvi",
+    "sentinel 2 ndvi",
+    "sentinal ndvi",
+    "s2ndvi",
+    "ndvi sentinel",
+    "ndvi s2"
+  ],
+  "wms": {
+    "url": "https://vedas.sac.gov.in/ridam/wms",
+    "name": "RDSGrdient",
+    "layers": "T0S0M0",
+    "projection": "EPSG:4326",
+    "width": 256,
+    "height": 256,
+    "args_template": "merge_method:max;dataset_id:T3S1P1;from_time:{from_date};to_time:{to_date};indexes:1",
+    "styles": "[0:FFFFFF00:1:f0ebecFF:25:d8c4b6FF:50:ab8a75FF:75:917732FF:100:70ab06FF:125:459200FF:150:267b01FF:175:0a6701FF:200:004800FF:251:001901FF];nodata:FFFFFF00"
+  }
+}

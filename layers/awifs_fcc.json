@@ -1,0 +1,34 @@
+{
+  "id": "awifs_fcc",
+  "name": "AWiFS FCC [56m]",
+  "description": "AWiFS False Color Composite at 56m resolution with NIR-Red-Green band mapping.",
+  "dataset_id": "T0S1P1",
+  "date_url": "https://vedas.sac.gov.in/ridam_server2/meta/dataset_timestamp?prefix=",
+  "composite_options": ["1d", "5d", "10d", "15d", "30d"],
+  "default_composite": "5d",
+  "split_date_at": 0,
+  "aliases": [
+    "awifs fcc",
+    "awifs false color",
+    "fcc awifs",
+    "awfis fcc",
+    "awis fcc"
+  ],
+  "band_params": {
+    "r_index": { "default": 4, "label": "NIR" },
+    "g_index": { "default": 3, "label": "R" },
+    "b_index": { "default": 2, "label": "G" },
+    "r_max": { "default": 0.5 },
+    "g_max": { "default": 0.35 },
+    "b_max": { "default": 0.3 }
+  },
+  "wms": {
+    "url": "https://vedas.sac.gov.in/ridam_server2/wms",
+    "name": "RIDAM_FCC",
+    "layers": "T0S0M1",
+    "projection": "EPSG:4326",
+    "width": 256,
+    "height": 256,
+    "args_template": "r_dataset_id:T0S1P1;g_dataset_id:T0S1P1;b_dataset_id:T0S1P1;r_from_time:{from_date};r_to_time:{to_date};g_from_time:{from_date};g_to_time:{to_date};b_from_time:{from_date};b_to_time:{to_date};r_index:{r_index};g_index:{g_index};b_index:{b_index};r_max:{r_max};g_max:{g_max};b_max:{b_max};r_min:0.001;g_min:0.001;b_min:0.001"
+  }
+}

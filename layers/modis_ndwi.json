@@ -1,0 +1,28 @@
+{
+  "id": "modis_ndwi",
+  "name": "MODIS NDWI",
+  "description": "MODIS-derived Normalized Difference Water Index at 250m resolution.",
+  "dataset_id": "T3S1P7",
+  "date_url": "https://vedas.sac.gov.in/ridam/meta/dataset_timestamp?prefix=",
+  "composite_options": ["1d", "5d", "10d", "15d", "30d"],
+  "default_composite": "5d",
+  "aliases": [
+    "modis ndwi",
+    "ndwi",
+    "modis water",
+    "ndwi modis",
+    "water index",
+    "mods ndwi",
+    "modis water index"
+  ],
+  "wms": {
+    "url": "https://vedas.sac.gov.in/ridam/wms",
+    "name": "RDSGrdient",
+    "layers": "T0S0M0",
+    "projection": "EPSG:4326",
+    "width": 640,
+    "height": 640,
+    "args_template": "merge_method:max;dataset_id:T3S1P7;from_time:{from_date};to_time:{to_date};indexes:1",
+    "styles": "[45:9f2029FF:85:ff2a15FF:109:e4ec0bFF:125:77a325FF:165:0daa47FF:189:287329FF:200:1c491dFF];nodata:FFFFFF00"
+  }
+}

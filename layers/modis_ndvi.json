@@ -1,0 +1,30 @@
+{
+  "id": "modis_ndvi",
+  "name": "MODIS NDVI",
+  "description": "MODIS-derived Normalized Difference Vegetation Index at 250m resolution.",
+  "dataset_id": "T3S1P2",
+  "date_url": "https://vedas.sac.gov.in/ridam/meta/dataset_timestamp?prefix=",
+  "composite_options": ["1d", "5d", "10d", "15d", "30d"],
+  "default_composite": "5d",
+  "aliases": [
+    "modis ndvi",
+    "ndvi modis",
+    "mod ndvi",
+    "modis vegetation",
+    "ndvi",
+    "mdvi",
+    "ndiv",
+    "nvdi",
+    "mods ndvi"
+  ],
+  "wms": {
+    "url": "https://vedas.sac.gov.in/ridam/wms",
+    "name": "RDSGrdient",
+    "layers": "T0S0M0",
+    "projection": "EPSG:4326",
+    "width": 640,
+    "height": 640,
+    "args_template": "merge_method:max;dataset_id:T3S1P2;from_time:{from_date};to_time:{to_date};indexes:1",
+    "styles": "[0:F0EBEC00:1000:DDC9BCFF:2000:B19883FF:3000:965945FF:4000:86B30BFF:5000:55A000FF:6000:398700FF:7000:1D7501FF:8000:046301FF:9000:004500FF:10000:001901FF];nodata:FFFFFF00"
+  }
+}
